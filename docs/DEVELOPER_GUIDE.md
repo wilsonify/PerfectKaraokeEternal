@@ -6,8 +6,9 @@ that implements it.
 
 ## 1. Design constraints
 
-- **Local-first:** no backend, accounts, uploads, or network features. `serve.js` only serves the
-  app's own static files.
+- **Local-first:** no backend, accounts, uploads, or network features by default. `serve.js` serves
+  the app's own static files, and with `--room-server` an optional fixed, allowlisted bridge to one
+  KaraokeEternal room server serves the phone guest page.
 - **No build step:** plain ES modules and CSS, loaded directly by the browser.
 - **No runtime dependencies:** everything in `package.json` is a development tool.
 - **Small, testable modules:** behavior that can be reasoned about without a DOM lives in pure
@@ -45,7 +46,13 @@ index.html
        ├─ js/audio-duration.js  fast MP3 duration estimates
        ├─ js/audio-tags.js      ReplayGain tag parsing
        └─ js/audio-tracks.js    multi-track MP4 switching
-serve.js             static file server (no application logic)
+guest.html           phone guest page shell (invitation, name form, search, room queue)
+  └─ js/guest/guest.js      DOM rendering and events for the guest page
+       ├─ js/guest/invite.js   invitation parsing (roomId, base64 password)
+       ├─ js/guest/session.js  room API, cookie session reuse, Socket.IO state machine
+       ├─ js/guest/catalog.js  library/PUSH normalisation and search
+       └─ js/vendor/socket.io.min.js  official Socket.IO client (vendored, MIT)
+serve.js             static file server plus the optional /room bridge to one KaraokeEternal server
 ```
 
 ### Layers
@@ -58,7 +65,11 @@ serve.js             static file server (no application logic)
    callbacks.
 3. **`js/app.js`** owns application state, rendering, event wiring, persistence, and the user-facing
    messages. It is the only module that touches the page structure.
-4. **`serve.js`** is transport only: it resolves a URL, checks the allowlist, and streams a file.
+4. **`serve.js`** is transport only: it resolves a URL, checks the allowlist, and streams a file;
+   with `--room-server` it also forwards the allowlisted `/room/*` requests to that fixed server.
+5. **Guest modules** (`js/guest/*`) are separate from the player: `invite`, `catalog` and the
+   `session` state machine are DOM-free and unit tested; `guest.js` is the only guest module that
+   touches the page.
 
 ### Data flow
 
@@ -121,7 +132,13 @@ The suite uses Node's built-in test runner and assertions; there is no test fram
 | `test/visualizer.test.js` | Style normalisation, Off, sensitivity, render safety |
 | `test/player-visualizer.test.js` | Player visualizer dispatch and style switching |
 | `test/media-fixtures.test.js` | Real MP3+G excerpts and ZIP fixture |
-| `test/serve.test.js` | Allowlist, traversal, methods, MIME types, host/port parsing |
+| `test/serve.test.js` | Allowlist, traversal, methods, MIME types, host/port parsing, guest route |
+| `test/guest-invite.test.js` | Invitation parsing: room id bounds, base64 passwords, invalid input |
+| `test/guest-session.test.js` | Guest HTTP wrappers, session reuse and expiry, pushes, acknowledgements, timeouts |
+| `test/guest-catalog.test.js` | `library/PUSH` normalisation, search, catalog id guard |
+| `test/guest-vendor.test.js` | Vendored Socket.IO client version, license and script order |
+| `test/room-proxy.test.js` | Bridge allowlist, traversal, origin checks, header/cookie forwarding, size, failures |
+| `test/guest-integration.test.js` | Real KaraokeEternal: direct-vs-bridge parity, queue entry, password room, reconnect, two rooms |
 
 Fixtures in `test/fixtures/media/` are short real karaoke excerpts with checksums recorded in
 `fixtures.json`; `generate.js` documents how to rebuild them and is not part of `npm test`.
@@ -132,6 +149,11 @@ Browser-only paths have no automated tests: the native folder picker and permiss
 fullscreen, real multi-audio-track MP4 playback, drag-and-drop, and responsive layout. The pure
 decision logic behind several of these (folder-source choice, permission messages, path
 normalisation, reopen labels) *is* unit tested, so only the browser interaction remains manual.
+
+The guest integration suite needs a built KaraokeEternal checkout in the sibling directory
+(`../KaraokeEternal` with `build/server/main.js` and `build/client/index.html`) and Node 22+ for
+`node:sqlite`; otherwise it skips with that reason. QR pixel decoding depends on `BarcodeDetector`
+and stays manual (see [KARAOKE_ETERNAL_GUEST.md](KARAOKE_ETERNAL_GUEST.md)).
 
 Never claim a browser behavior as verified based on a mocked test. Record manual checks, including
 the browser used, when they matter.
@@ -205,6 +227,10 @@ These are recorded in the specs and remain manual or unverified:
 - The native folder picker and permission prompts cannot be driven by the automated suite
   (`local-library-restoration`).
 - Fullscreen in embedded/headless contexts and touch drag-reordering are manual checks.
+- The guest bridge proxies polling only (WebSocket upgrades are rejected) and reaches a single
+  KaraokeEternal server per process (`guest-join`, `local-server`).
+- Decoding a printed QR code's pixels is not automated; the QR value and the URL format are checked
+  in the browser, and QR generation itself belongs to KaraokeEternal.
 
 ## 11. Performance notes
 
@@ -220,5 +246,6 @@ These are recorded in the specs and remain manual or unverified:
 - [CONTRIBUTING.md](CONTRIBUTING.md) — OpenSpec workflow, verification, changelog, docs sync.
 - [USER_GUIDE.md](USER_GUIDE.md) — behavior from a singer's point of view.
 - [ADMIN_GUIDE.md](ADMIN_GUIDE.md) — server, exposure, security, backup.
+- [KARAOKE_ETERNAL_GUEST.md](KARAOKE_ETERNAL_GUEST.md) — QR guest joining, bridge boundary, protocol.
 - [TROUBLESHOOTING.md](TROUBLESHOOTING.md) — symptom-based help.
 - [`openspec/specs/`](../openspec/specs/) — authoritative behavior contracts.
