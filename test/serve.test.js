@@ -149,3 +149,15 @@ test('encoded traversal and malformed URLs are rejected', async () => {
   assert.equal((await rawRequest('/%2e%2e/%2e%2e/secret.txt')).status, 403)
   assert.equal((await rawRequest('/%zz')).status, 400)
 })
+
+test('the guest page is served at /guest/ and /guest.html', async () => {
+  for (const path of ['/guest', '/guest/', '/guest.html']) {
+    const response = await rawRequest(path)
+    assert.equal(response.status, 200, path)
+    assert.match(response.headers['content-type'], /text\/html/, path)
+    assert.match(response.body, /guest\.js/, path)
+  }
+
+  assert.equal(resolvePath('/guest/?roomId=4').path, join(ROOT, 'guest.html'))
+  assert.equal(resolvePath('/guest/../package.json').status, 404)
+})
