@@ -6,7 +6,9 @@ network, keeping it updated, and understanding what is stored where.
 PerfectKaraokeEternal has **no application backend**. It is a static HTML/CSS/JavaScript app plus a
 small Node static file server (`serve.js`). There are no accounts, no database, no uploads, and no
 server-side user data. Each visitor's browser reads that visitor's own music folder. The server
-never serves music files.
+never serves music files. The one exception is optional and opt-in: with `--room-server`, the server
+serves a phone guest page and bridges an allowlisted subset of a single KaraokeEternal room server
+(see §3).
 
 If you only want to sing on your own computer, the [user guide](USER_GUIDE.md) is enough.
 
@@ -97,6 +99,32 @@ Notes:
   you need the picker on other devices.
 - Treat the network as trusted. Prefer a private network, and do not port-forward this server.
 
+### KaraokeEternal guest joining (optional)
+
+If you also run a KaraokeEternal room server, you can let singers scan that room's QR code and add
+songs from a phone. PerfectKaraokeEternal serves the phone page and bridges the room protocol, so
+KaraokeEternal itself needs no changes.
+
+```bash
+node serve.js --host 0.0.0.0 --room-server http://<karaoke-eternal-host>:8080
+```
+
+Then set the room's QR **URL** preference in KaraokeEternal to `http://<this-host>:3000/guest/`.
+Enable the room's **guest** role as well; the QR code does not grant guest sign-ups by itself.
+
+- The bridge forwards only `api/rooms`, `api/rooms/<id>`, `api/user`, `api/logout` and Socket.IO
+  polling to that one server; admin, prefs, media and scan endpoints stay unreachable.
+- It refuses cross-site requests, rejects WebSocket upgrades, caps request bodies at 128 KiB and
+  never caches responses. Cookies and bodies are not logged.
+- Without `--room-server`, nothing changes; `/guest/` reports that guest joining is not configured.
+- The guest's session cookie belongs to this server's origin, so the page must be reached at the same
+  address the QR points to. If KaraokeEternal uses HTTPS with secure cookies, serve this page over
+  HTTPS too.
+- KaraokeEternal sees every guest as the bridge's address, so its per-IP guest sign-up and failed
+  sign-in limits are shared by all singers.
+
+Full setup, protocol and limits: [KARAOKE_ETERNAL_GUEST.md](KARAOKE_ETERNAL_GUEST.md).
+
 ### Internet exposure
 
 The server is not designed for public hosting. It has:
@@ -117,17 +145,17 @@ shell only — the app itself has no user model. Do not expose it on an untruste
 
 | Aspect | Behavior |
 | --- | --- |
-| Served files | `index.html` plus everything under `css/`, `js/`, and `assets/` |
+| Served files | `index.html` (and, when a room server is configured, the guest page at `/guest/`) plus everything under `css/`, `js/`, and `assets/` |
 | Not served | Everything else in the repository: `.git`, `node_modules`, `test/`, `docs/`, `package.json`, `serve.js` → `404` |
 | Default route | `/` serves `index.html` |
-| Methods | `GET` and `HEAD`; anything else → `405` with `Allow: GET, HEAD` |
+| Methods | `GET` and `HEAD` for application files; anything else → `405`. The optional `/room/` bridge adds `POST` for its allowlisted room routes |
 | Path traversal | Resolved against the repository root; outside-root paths → `403`; malformed encoding → `400` |
 | Content types | Fixed map for HTML, CSS, JS, JSON, SVG, PNG, JPEG, ICO, plain text, web manifest; unknown extensions → `application/octet-stream` |
 | Caching | `cache-control: no-cache` (edits are picked up on reload) |
 | Compression | None |
 | Range requests | Not implemented |
 | Authentication | None |
-| Cookies or sessions | None |
+| Cookies or sessions | None for the player. The guest bridge forwards the KaraokeEternal guest cookie between the browser and that one room server |
 | HTTPS | Not provided; terminate TLS in front of it if needed |
 
 Because only the app shell is served, the server cannot leak your music, test files, documentation,
