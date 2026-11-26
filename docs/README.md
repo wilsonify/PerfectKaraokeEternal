@@ -62,7 +62,7 @@ Project-wide artifact rules for OpenSpec changes live in
 Run the live suite rather than trusting a number in prose:
 
 ```bash
-npm test       # 190 tests as of 2026-11-26
+npm test       # 191 tests as of 2026-11-26
 npm run lint
 ```
 
