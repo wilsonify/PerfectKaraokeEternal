@@ -21,12 +21,14 @@ export default defineConfig(
     },
   },
   {
-    files: ['*.js', 'test/**/*.js'],
+    files: ['*.js', 'scripts/**/*.js', 'test/**/*.js'],
     languageOptions: {
       globals: globals.node,
     },
   },
   {
-    ignores: ['node_modules/**'],
+    // Vendored third-party bundles are copied verbatim by scripts/vendor-socket.js
+    // and are not ours to reformat.
+    ignores: ['node_modules/**', 'js/vendor/**'],
   },
 )
