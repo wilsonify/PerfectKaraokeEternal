@@ -52,6 +52,9 @@ of being silently dropped. The full rules are in the [user guide](docs/USER_GUID
 - MP4 audio-track selector where the browser exposes multiple tracks
 - Keyboard shortcuts, fullscreen, and remembered volume and display settings
 - Library restoration that remembers your folder where the browser allows it
+- Optional phone guest joining: point a KaraokeEternal room's QR code at `/guest/` and singers can
+  scan it to add songs to that room's real queue (`--room-server`, see the
+  [guest guide](docs/KARAOKE_ETERNAL_GUEST.md))
 
 ## Documentation
 
@@ -61,6 +64,7 @@ of being silently dropped. The full rules are in the [user guide](docs/USER_GUID
 | [User guide](docs/USER_GUIDE.md) | Installing, organizing a library, queueing, playback, mobile use |
 | [Administrator guide](docs/ADMIN_GUIDE.md) | Hosting, ports and binding, LAN exposure, security, backup, updates |
 | [Developer guide](docs/DEVELOPER_GUIDE.md) | Architecture, module responsibilities, tests, debugging |
+| [KaraokeEternal guest joining](docs/KARAOKE_ETERNAL_GUEST.md) | QR room joining, the room bridge and its limits |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | Symptom-based fixes |
 | [Contributing](docs/CONTRIBUTING.md) | OpenSpec workflow, verification, changelog, docs rules |
 | [Changelog](docs/CHANGELOG.md) | Release history |
