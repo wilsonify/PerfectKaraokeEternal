@@ -12,14 +12,16 @@
     "serve": "node serve.js",
     "test": "node --test \"test/*.test.js\"",
     "lint": "eslint .",
-    "lint:fix": "npm run lint -- --fix"
+    "lint:fix": "npm run lint -- --fix",
+    "vendor:socket": "node scripts/vendor-socket.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
     "@fission-ai/openspec": "^1.16.0",
     "@stylistic/eslint-plugin": "^5.10.0",
     "eslint": "^9.39.4",
-    "globals": "^17.6.0"
+    "globals": "^17.6.0",
+    "socket.io-client": "4.8.4"
   },
   "license": "ISC"
 }
