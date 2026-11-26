@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#050914">
+  <meta name="robots" content="noindex">
+  <title>Join a karaoke room · Perfect Karaoke</title>
+  <link rel="icon" href="/assets/favicon.ico">
+  <link rel="stylesheet" href="/css/guest.css">
+</head>
+<body>
+  <a class="skip-link" href="#song-search">Skip to song search</a>
+
+  <header class="guest-header">
+    <div class="brand">
+      <img src="/assets/app.png" alt="" width="28" height="28">
+      <span>Perfect Karaoke</span>
+    </div>
+    <div class="room">
+      <h1 id="room-name">Joining room…</h1>
+      <p id="room-meta" class="room-meta"></p>
+    </div>
+    <p id="connection" class="connection" role="status" aria-live="polite">Connecting…</p>
+  </header>
+
+  <main class="guest-main">
+    <section id="join-panel" class="panel" aria-labelledby="join-heading" hidden>
+      <h2 id="join-heading">Join this room</h2>
+      <p class="note" id="join-note" hidden></p>
+      <form id="join-form" novalidate>
+        <label class="field">
+          <span>Your name</span>
+          <input id="guest-name" name="name" type="text" maxlength="50" autocomplete="nickname"
+            placeholder="How the room sees you" required>
+        </label>
+        <label class="field" id="password-field" hidden>
+          <span>Room password</span>
+          <input id="room-password" type="password" maxlength="128" autocomplete="current-password">
+        </label>
+        <p id="join-error" class="error" role="alert" hidden></p>
+        <button type="submit" id="join-button" class="btn primary">Join room</button>
+      </form>
+    </section>
+
+    <section id="error-panel" class="panel" aria-labelledby="error-heading" hidden>
+      <h2 id="error-heading">Can’t join this room</h2>
+      <p id="error-message" class="error"></p>
+      <div class="actions">
+        <button type="button" id="retry-button" class="btn">Try again</button>
+        <button type="button" id="rejoin-button" class="btn primary" hidden>Rejoin room</button>
+      </div>
+    </section>
+
+    <section id="library-panel" aria-labelledby="library-heading" hidden>
+      <h2 id="library-heading" class="visually-hidden">Song search</h2>
+      <label class="search-box">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
+        <span class="visually-hidden">Search artist or song</span>
+        <input id="song-search" type="search" placeholder="Search artist or song…" autocomplete="off" spellcheck="false">
+      </label>
+
+      <p id="library-summary" class="summary" aria-live="polite">Loading songs…</p>
+      <p id="library-empty" class="empty" hidden>This room has no songs yet.</p>
+      <ul id="song-results" class="song-results" aria-label="Songs"></ul>
+      <p id="no-results" class="empty" hidden>No songs match that search.</p>
+
+      <section class="queue-block" aria-labelledby="queue-heading">
+        <h2 id="queue-heading">Room queue <span id="queue-count" class="count">0</span></h2>
+        <ol id="queue-list" class="queue-list"></ol>
+        <p id="queue-empty" class="empty">Nothing queued yet.</p>
+      </section>
+    </section>
+  </main>
+
+  <footer class="guest-footer">
+    <span id="guest-identity"></span>
+    <span class="footer-note">Songs are queued in the room your host is running.</span>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/js/vendor/socket.io.min.js"></script>
+  <script type="module" src="/js/guest/guest.js"></script>
+</body>
+</html>
