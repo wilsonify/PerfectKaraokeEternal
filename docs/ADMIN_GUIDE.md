@@ -179,7 +179,8 @@ Both should return `200` with the expected `Content-Type`. A `404` for `/package
 - Keep the repository free of secrets; the app needs none.
 - Remember that file access is granted by each visitor's browser, is read-only, and can be revoked
   in the browser's site settings.
-- Understand that the app makes no external requests: no CDNs, fonts, analytics, or APIs.
+- If you enable the optional KaraokeEternal guest bridge, keep `--room-server` pointed at a trusted server (it decides who may join), remember that the bridge's allowlist is what keeps its admin endpoints unreachable, and do not expose the bridge to the internet without TLS and access control in front.
+- Understand that the player makes no external requests: no CDNs, fonts, analytics, or APIs. Only the optional guest bridge talks to your KaraokeEternal server, and only when a phone opens `/guest/`.
 
 ## 6. Data, backup, and recovery
 
@@ -246,7 +247,8 @@ Operational limits:
 - **Resource use:** the server is static and lightweight; CPU and memory cost comes from browsers
   scanning libraries, not from Node.
 - **Multiple users:** each browser has an independent queue and library. There is no shared party
-  queue, room, or sign-in.
+  queue, room, or sign-in in the player itself; a shared queue only exists when you connect a
+  KaraokeEternal room through the optional guest bridge.
 - **Disk:** the app does not write to disk.
 
 ## 10. Troubleshooting
