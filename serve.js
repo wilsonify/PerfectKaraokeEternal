@@ -300,6 +300,22 @@ async function proxyRoomRequest (request, response, roomServer, pathname) {
     return
   }
 
+  let target
+  try {
+    target = new URL(`${base.origin}${upstreamTarget}`)
+  } catch {
+    sendText(response, 400, 'Invalid room request.')
+    return
+  }
+
+  const schemesList = ['http:', 'https:']
+  const domainsList = [base.hostname]
+
+  if (!schemesList.includes(target.protocol) || !domainsList.includes(target.hostname) || target.port !== base.port) {
+    sendText(response, 400, 'Invalid room request.')
+    return
+  }
+
   const headers = { 'x-forwarded-for': request.socket.remoteAddress ?? '' }
 
   for (const name of FORWARDED_REQUEST_HEADERS) {
@@ -309,17 +325,9 @@ async function proxyRoomRequest (request, response, roomServer, pathname) {
 
   if (body) headers['content-length'] = String(body.length)
 
-  const requestImpl = base.protocol === 'https:' ? httpsRequest : httpRequest
-  const requestOptions = {
-    protocol: base.protocol,
-    hostname: base.hostname.replace(/^\[|\]$/g, ''),
-    port: base.port || undefined,
-    path: upstreamTarget,
-    method: request.method,
-    headers,
-  }
+  const requestImpl = target.protocol === 'https:' ? httpsRequest : httpRequest
 
-  const upstream = requestImpl(requestOptions, (upstreamResponse) => {
+  const upstream = requestImpl(target, { method: request.method, headers }, (upstreamResponse) => {
     const responseHeaders = {}
 
     for (const name of FORWARDED_RESPONSE_HEADERS) {
