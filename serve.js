@@ -293,11 +293,9 @@ async function proxyRoomRequest (request, response, roomServer, pathname) {
   const base = new URL(roomServer)
   const search = new URL(request.url ?? '/', 'http://localhost').search
   const upstreamPath = `${base.pathname.replace(/\/$/, '')}${route.endpoint}`
-  let target
+  const upstreamTarget = `${upstreamPath}${search}`
 
-  try {
-    target = new URL(`${base.origin}${upstreamPath}${search}`)
-  } catch {
+  if (/[\r\n]/.test(upstreamTarget)) {
     sendText(response, 400, 'Invalid room request.')
     return
   }
@@ -311,9 +309,17 @@ async function proxyRoomRequest (request, response, roomServer, pathname) {
 
   if (body) headers['content-length'] = String(body.length)
 
-  const requestImpl = target.protocol === 'https:' ? httpsRequest : httpRequest
+  const requestImpl = base.protocol === 'https:' ? httpsRequest : httpRequest
+  const requestOptions = {
+    protocol: base.protocol,
+    hostname: base.hostname.replace(/^\[|\]$/g, ''),
+    port: base.port || undefined,
+    path: upstreamTarget,
+    method: request.method,
+    headers,
+  }
 
-  const upstream = requestImpl(target, { method: request.method, headers }, (upstreamResponse) => {
+  const upstream = requestImpl(requestOptions, (upstreamResponse) => {
     const responseHeaders = {}
 
     for (const name of FORWARDED_RESPONSE_HEADERS) {

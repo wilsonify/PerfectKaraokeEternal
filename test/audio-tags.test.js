@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { parseReplayGain, replayGainFactor } from '../js/audio-tags.js'
+import { parseId3Tags, parseReplayGain, replayGainFactor } from '../js/audio-tags.js'
 
 const encoder = new TextEncoder()
 
@@ -38,6 +38,23 @@ function buildTag (version, fields) {
   const header = Uint8Array.from([0x49, 0x44, 0x33, version, 0, 0, ...synchsafe(body.length)])
   return concat([header, body])
 }
+
+function buildTitleTag (textBytes) {
+  const data = Uint8Array.from([3, ...textBytes])
+  const frame = concat([
+    encoder.encode('TIT2'),
+    Uint8Array.from(synchsafe(data.length)),
+    Uint8Array.from([0, 0]),
+    data,
+  ])
+  const header = Uint8Array.from([0x49, 0x44, 0x33, 4, 0, 0, ...synchsafe(frame.length)])
+  return concat([header, frame])
+}
+
+test('parseId3Tags trims trailing null padding from text frames', () => {
+  const tag = buildTitleTag([...encoder.encode('Some Song'), 0, 0, 0])
+  assert.deepEqual(parseId3Tags(tag), { title: 'Some Song' })
+})
 
 test('parseReplayGain reads ID3v2.4 TXXX fields', () => {
   const tag = buildTag(4, [

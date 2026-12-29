@@ -477,3 +477,19 @@ test('the API maps server text, expired sessions and connection failures', async
   assert.equal(bad.ok, false)
   assert.equal(bad.code, 'bad-response')
 })
+
+test('the API strips HTML tags without a backtracking regular expression', async () => {
+  const markup = createGuestApi({
+    fetchImpl: async () => new Response('<b>Denied</b> <script>alert(1)</script>', { status: 403 }),
+  })
+  const stripped = await markup.getRoom(1)
+  assert.equal(stripped.ok, false)
+  assert.equal(stripped.message, 'Denied alert(1)')
+
+  const unclosed = createGuestApi({
+    fetchImpl: async () => new Response('<broken', { status: 403 }),
+  })
+  const raw = await unclosed.getRoom(1)
+  assert.equal(raw.ok, false)
+  assert.equal(raw.message, '<broken')
+})

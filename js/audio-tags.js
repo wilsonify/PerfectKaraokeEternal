@@ -72,7 +72,9 @@ function parseId3Text (bytes) {
     return ''
   }
 
-  return text.replace(/\0+$/, '').trim()
+  let end = text.length
+  while (end > 0 && text.charCodeAt(end - 1) === 0) end -= 1
+  return text.slice(0, end).trim()
 }
 
 export function parseId3Tags (buffer) {

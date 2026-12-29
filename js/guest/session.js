@@ -38,13 +38,38 @@ const MESSAGE_MAX_LENGTH = 300
 
 const NETWORK_MESSAGE = 'Cannot reach the room server. Check your connection and try again.'
 
+function stripHtmlTags (text) {
+  let result = ''
+  let index = 0
+
+  while (index < text.length) {
+    const tagStart = text.indexOf('<', index)
+    if (tagStart === -1) {
+      result += text.slice(index)
+      break
+    }
+
+    result += text.slice(index, tagStart)
+    const tagEnd = text.indexOf('>', tagStart + 1)
+    if (tagEnd === -1) {
+      result += text.slice(tagStart)
+      break
+    }
+
+    result += ' '
+    index = tagEnd + 1
+  }
+
+  return result
+}
+
 function cleanMessage (text, status, retryAfter) {
   let message = String(text ?? '').trim()
 
   // Koa answers with plain text, but never render markup even if a proxy or a
   // future server change sends HTML.
   if (message.startsWith('<')) {
-    message = message.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+    message = stripHtmlTags(message).replace(/\s+/g, ' ').trim()
   }
 
   if (!message) {

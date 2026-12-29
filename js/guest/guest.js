@@ -80,7 +80,10 @@ function start () {
 
   wireEvents()
   session.subscribe(render)
-  session.start()
+  session.start().catch((error) => {
+    console.error('Could not start the guest session.', error)
+    showInvitationError('Could not start the guest session. Reload the page and try again.')
+  })
 }
 
 function wireEvents () {
@@ -243,7 +246,7 @@ function renderResults (state) {
   const signature = [
     state.catalog.version,
     query,
-    [...pending].sort().join(','),
+    [...pending].sort((a, b) => a - b).join(','),
     state.status,
     state.lastAdded?.songId ?? '',
     matches.length,
